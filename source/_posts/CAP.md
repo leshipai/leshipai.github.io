@@ -66,7 +66,7 @@ Password:
 ftp: Login failed
 ```
  
-No luck — anonymous login is disabled. Moving on to the web application.
+No luck , anonymous login is disabled. Moving on to the web application.
  
 ## Auditing the Web Application
  
@@ -87,7 +87,7 @@ These are the only paths reachable from the UI. To look for hidden endpoints, I 
  
 ## Exploitation
  
-Given the limited surface area, the `<id>` parameter in `/capture`, `/data`, and `/download` was the most promising lead — it strongly suggested the capture objects were being referenced sequentially rather than by an unguessable token, which is a classic setup for an IDOR.
+Given the limited surface area, the `<id>` parameter in `/capture`, `/data`, and `/download` was the most promising lead , it strongly suggested the capture objects were being referenced sequentially rather than by an unguessable token, which is a classic setup for an IDOR.
  
 I fed the parameter through Burp Suite Intruder and iterated over a range of IDs on `/data`. A sweep from `1` to `200` turned up nothing, but starting from `0` immediately produced a result.
  
@@ -95,7 +95,7 @@ I fed the parameter through Burp Suite Intruder and iterated over a range of IDs
  
 ![First accessible capture at /data/0](images/khjljpjghjhgj.png)
  
-Downloading the associated PCAP and opening it in Wireshark reveals an FTP authentication handshake for the user `nathan`, with the username and password sent in cleartext — as expected for plaintext FTP:
+Downloading the associated PCAP and opening it in Wireshark reveals an FTP authentication handshake for the user `nathan`, with the username and password sent in cleartext.
  
 ![FTP credentials visible in Wireshark](images/khjkhjlhkl.png)
  
@@ -136,7 +136,7 @@ ftp>
  
 The credentials work, and `user.txt` is retrieved directly from the FTP home directory.
  
-**Root cause:** an IDOR on `/data/<id>` allows any authenticated session to pull another user's packet capture simply by guessing or iterating the numeric ID — no ownership check is performed server-side. Because the captured traffic includes an FTP login, this indirectly exposes `nathan`'s credentials in plaintext.
+**Root cause:** an IDOR on `/data/<id>` allows any authenticated session to pull another user's packet capture simply by guessing or iterating the numeric ID , no ownership check is performed server-side. Because the captured traffic includes an FTP login, this indirectly exposes `nathan`'s credentials in plaintext.
  
 ## Privilege Escalation
  
@@ -182,7 +182,7 @@ The scan flags Linux capabilities as a likely escalation path:
  
 Specifically, `/usr/bin/python3.8` has `cap_setuid+ep` set. Per the capabilities documentation:
  
-> `CAP_SETUID` is a Linux capability that allows a process to arbitrarily change its user ID (UID) — including switching to UID 0 (root) — bypassing standard permission checks.
+> `CAP_SETUID` is a Linux capability that allows a process to arbitrarily change its user ID (UID) , including switching to UID 0 (root) , bypassing standard permission checks.
  
 Since this capability is attached directly to the Python binary, any script run with that interpreter inherits the ability to set its own UID to 0. A minimal exploit:
  
@@ -212,7 +212,7 @@ f92ec86415459b7267acac721b5ab03f
  
 ## Takeaways
  
-- **IDOR:** sequential, unauthenticated-by-object-ownership identifiers (`/data/<id>`) let any logged-in user enumerate other sessions' data. Object-level authorization checks should accompany any session-scoped resource.
+- **IDOR:** sequential, unauthenticated-by-object-ownership identifiers (`/data/<id>`) let any logged-in user enumerate other sessions' data.
 - **Cleartext protocols:** FTP transmits credentials in plaintext; capturing or replaying that traffic is often enough to pivot into other services reusing the same credentials.
-- **Linux capabilities:** `setcap` should only ever be applied to purpose-built binaries, never to general-purpose interpreters like `python`, `perl`, or `node` — doing so is functionally equivalent to a root-owned SUID shell.
+- **Linux capabilities:** `setcap` should only ever be applied to purpose-built binaries, never to general-purpose interpreters like `python`, `perl`, or `node` , doing so is functionally equivalent to a root-owned SUID shell.
  
