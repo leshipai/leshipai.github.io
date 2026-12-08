@@ -2,10 +2,10 @@
 title: HTB Cap
 date: 2026-11-29
 categories:
-  - Web
   - HTB
+  - Boxes
 tags:
-  - Web
+  - Boxes
 cover: /images/cap.png
 ---
  
